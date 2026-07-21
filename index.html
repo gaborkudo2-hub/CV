@@ -341,11 +341,17 @@
 <div id="langOverlay">
   <div class="lo-name">Kudo <span>Gábor</span></div>
   <div class="lo-sub">Graphic &amp; Motion Designer</div>
-  <div class="lang-btns">
+  <div class="lang-btns" id="step1">
     <button class="lang-btn" onclick="chooseLang('hu')"><span class="flag">🇭🇺</span> Magyar</button>
     <button class="lang-btn" onclick="chooseLang('en')"><span class="flag">🇬🇧</span> English</button>
   </div>
+  <div class="lang-btns" id="step2" style="display:none">
+    <button class="lang-btn" onclick="chooseDest('cv')"><span class="flag">📄</span> <span class="hu">Önéletrajz</span><span class="en">Résumé</span></button>
+    <button class="lang-btn" onclick="chooseDest('portfolio')"><span class="flag">🎨</span> <span class="hu">Portfólió</span><span class="en">Portfolio</span></button>
+  </div>
 </div>
+
+<a id="navPortfolio" href="portfolio.html" style="position:fixed;top:14px;left:14px;z-index:100;font-family:'Poppins',sans-serif;font-size:.78rem;font-weight:600;color:var(--accent2);background:rgba(42,46,52,.85);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.1);border-radius:999px;padding:9px 16px;">🎨 <span class="hu">Portfólió</span><span class="en">Portfolio</span></a>
 
 <div id="langToggle">
   <button id="tgHu" onclick="setLang('hu')">HU</button>
@@ -515,9 +521,23 @@
 
   function chooseLang(l) {
     setLang(l);
+    try { localStorage.setItem('kg_lang', l); } catch (e) {}
+    document.getElementById('step1').style.display = 'none';
+    document.getElementById('step2').style.display = 'flex';
+  }
+
+  function chooseDest(d) {
+    if (d === 'portfolio') { location.href = 'portfolio.html'; return; }
     document.getElementById('langOverlay').classList.add('hidden');
     document.body.classList.add('started');
     if (!typingStarted) { typingStarted = true; setTimeout(tick, 1700); }
+  }
+
+  // returning from portfolio: skip the intro
+  if (location.search.includes('nointro')) {
+    let saved = 'hu';
+    try { saved = localStorage.getItem('kg_lang') || 'hu'; } catch (e) {}
+    setTimeout(() => { setLang(saved); chooseDest('cv'); }, 50);
   }
 
   // name letter-by-letter
