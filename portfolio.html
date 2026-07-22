@@ -7,7 +7,6 @@
 <meta name="description" content="Kudo Gábor grafikus és motion designer portfóliója. / Portfolio of Gábor Kudo, graphic & motion designer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Lato:wght@400;700&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"></script>
 <style>
   :root {
     --bg: #1b1e23;
@@ -228,10 +227,29 @@
     display: none; align-items: center; justify-content: center; flex-direction: column; gap: 18px;
   }
   #bookOverlay.open { display: flex; }
-  #flipbook { max-width: 92vw; display: flex; justify-content: center; }
-  #flipbook .stf__parent { margin: 0 auto; }
-  #flipbook img { object-fit: contain; }
-  #flipbook .stf__wrapper, #flipbook .stf__block, #flipbook .stf__item { background: transparent !important; }
+  #viewerWrap { display: flex; align-items: center; gap: 16px; max-width: 96vw; }
+  #vimg {
+    max-height: 78vh; max-width: min(72vw, calc(78vh * 0.72));
+    height: auto; width: auto; display: block;
+    background: #fff; border-radius: 4px;
+    box-shadow: 0 24px 70px rgba(0,0,0,.6);
+    transition: transform .22s ease, opacity .22s ease;
+  }
+  #vimg.turning { transform: perspective(1400px) rotateY(-55deg) scale(.96); opacity: .1; }
+  #vimg.turning.back { transform: perspective(1400px) rotateY(55deg) scale(.96); }
+  .vnav {
+    font-size: 1.6rem; color: var(--text); background: var(--card);
+    border: 1px solid rgba(255,255,255,.15); border-radius: 50%;
+    width: 52px; height: 52px; cursor: pointer; transition: all .2s;
+    flex-shrink: 0; line-height: 1;
+  }
+  .vnav:hover:not(:disabled) { border-color: var(--accent); color: var(--accent2); transform: scale(1.1); }
+  .vnav:disabled { opacity: .25; cursor: default; }
+  #vCount { color: var(--accent2); font-family: 'Poppins', sans-serif; font-size: .9rem; font-weight: 600; letter-spacing: 1px; }
+  @media (max-width: 640px) {
+    .vnav { width: 42px; height: 42px; font-size: 1.3rem; }
+    #vimg { max-width: 76vw; }
+  }
   #bookClose {
     position: absolute; top: 18px; right: 22px;
     font-size: 1.4rem; color: var(--text); background: var(--card);
@@ -467,9 +485,23 @@
         <div class="tags"><span class="tag">After Effects</span><span class="tag">Illustrator</span><span class="tag">Social video</span></div>
         <div class="vswitch">
           <button class="active" data-vid="yTw5lflfOww">▶ 1</button>
-          <button data-vid="BEcL8VAA4GY">▶ 2</button>
-          <button data-vid="M_AvGlEhxsM">▶ 3</button>
+          <button data-vid="M_AvGlEhxsM">▶ 2</button>
         </div>
+      </div>
+    </div>
+
+    <div class="pcard reveal" data-cat="motion">
+      <div class="thumb video">
+        <div class="yt" data-vid="BEcL8VAA4GY">
+          <img src="https://i.ytimg.com/vi/BEcL8VAA4GY/hqdefault.jpg" alt="Előválasztás magyarázó animáció" loading="lazy">
+          <div class="play"></div>
+        </div>
+      </div>
+      <div class="pbody">
+        <div class="cat">Motion · Explainer</div>
+        <h3><span class="hu">Előválasztás — magyarázó animáció</span><span class="en">Primary election — explainer animation</span></h3>
+        <p><span class="hu">Részletes magyarázó animáció az előválasztás intézményéről. Az összetett folyamatot lépésről lépésre, közérthető vizuális nyelven mutatja be, hogy a szélesebb közönség számára is világos legyen, hogyan működik a rendszer.</span><span class="en">A detailed explainer animation about the institution of primary elections. It walks through the complex process step by step in a clear visual language, making the system easy to understand for a broad audience.</span></p>
+        <div class="tags"><span class="tag">After Effects</span><span class="tag">Explainer</span><span class="tag">Illustrator</span></div>
       </div>
     </div>
 
@@ -478,8 +510,13 @@
 
 <div id="bookOverlay">
   <button id="bookClose" aria-label="Bezárás">✕</button>
-  <div id="flipbook"></div>
-  <div id="bookHint"><span class="hu">Kattints a lap szélére vagy húzd a sarkát a lapozáshoz</span><span class="en">Click the page edge or drag the corner to flip</span></div>
+  <div id="viewerWrap">
+    <button class="vnav" id="vPrev" aria-label="Előző oldal">‹</button>
+    <img id="vimg" src="ujsag_page-1.jpg" alt="Kiadvány oldal">
+    <button class="vnav" id="vNext" aria-label="Következő oldal">›</button>
+  </div>
+  <div id="vCount">1 / 5</div>
+  <div id="bookHint"><span class="hu">Lapozás a nyilakkal vagy a billentyűzettel</span><span class="en">Use the arrows or your keyboard to flip pages</span></div>
 </div>
 
 <section class="cta">
@@ -655,31 +692,43 @@
     document.querySelectorAll('.blob').forEach((b, i) => { b.style.marginTop = (y * (i % 2 ? .06 : -.05)) + 'px'; });
   }, { passive: true });
 
-  // flipbook (lapozható kiadvány)
-  let pageFlip = null;
-  function openBook() {
-    const overlay = document.getElementById('bookOverlay');
-    overlay.classList.add('open');
-    if (typeof St === 'undefined') { window.open('ujsag.pdf', '_blank'); overlay.classList.remove('open'); return; }
-    if (!pageFlip) {
-      // A4 arány (595x842), a képernyőhöz igazítva
-      const portrait = innerWidth < 768;
-      const availW = (innerWidth * 0.92) / (portrait ? 1 : 2);
-      const h = Math.floor(Math.min(innerHeight * 0.8, availW * 842 / 595, 840));
-      const w = Math.floor(h * 595 / 842);
-      pageFlip = new St.PageFlip(document.getElementById('flipbook'), {
-        width: w, height: h,
-        size: 'fixed',
-        maxShadowOpacity: .5,
-        showCover: true,
-        mobileScrollSupport: false
-      });
-      pageFlip.loadFromImages(['ujsag_page-1.jpg', 'ujsag_page-2.jpg', 'ujsag_page-3.jpg', 'ujsag_page-4.jpg', 'ujsag_page-5.jpg']);
-    }
+  // lapozható kiadvány (saját nézegető, mindig méretarányos)
+  const bookPages = ['ujsag_page-1.jpg', 'ujsag_page-2.jpg', 'ujsag_page-3.jpg', 'ujsag_page-4.jpg', 'ujsag_page-5.jpg'];
+  let bookIdx = 0, bookPreloaded = false;
+  const vimg = document.getElementById('vimg');
+  const vCount = document.getElementById('vCount');
+
+  function showPage(i, dir) {
+    if (i < 0 || i >= bookPages.length) return;
+    bookIdx = i;
+    vimg.classList.add('turning');
+    if (dir === 'back') vimg.classList.add('back');
+    setTimeout(() => {
+      vimg.src = bookPages[bookIdx];
+      vCount.textContent = (bookIdx + 1) + ' / ' + bookPages.length;
+      document.getElementById('vPrev').disabled = bookIdx === 0;
+      document.getElementById('vNext').disabled = bookIdx === bookPages.length - 1;
+      vimg.classList.remove('turning', 'back');
+    }, 220);
   }
+
+  function openBook() {
+    document.getElementById('bookOverlay').classList.add('open');
+    if (!bookPreloaded) { bookPreloaded = true; bookPages.forEach(p => { const im = new Image(); im.src = p; }); }
+    showPage(0);
+  }
+
+  document.getElementById('vPrev').addEventListener('click', () => showPage(bookIdx - 1, 'back'));
+  document.getElementById('vNext').addEventListener('click', () => showPage(bookIdx + 1));
   document.getElementById('bookClose').addEventListener('click', () => document.getElementById('bookOverlay').classList.remove('open'));
   document.getElementById('bookOverlay').addEventListener('click', e => { if (e.target.id === 'bookOverlay') e.currentTarget.classList.remove('open'); });
-  addEventListener('keydown', e => { if (e.key === 'Escape') document.getElementById('bookOverlay').classList.remove('open'); });
+  addEventListener('keydown', e => {
+    const open = document.getElementById('bookOverlay').classList.contains('open');
+    if (!open) return;
+    if (e.key === 'Escape') document.getElementById('bookOverlay').classList.remove('open');
+    if (e.key === 'ArrowRight') showPage(bookIdx + 1);
+    if (e.key === 'ArrowLeft') showPage(bookIdx - 1, 'back');
+  });
 </script>
 </body>
 </html>
