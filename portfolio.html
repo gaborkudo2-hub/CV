@@ -228,7 +228,9 @@
     display: none; align-items: center; justify-content: center; flex-direction: column; gap: 18px;
   }
   #bookOverlay.open { display: flex; }
-  #flipbook { max-width: 92vw; }
+  #flipbook { max-width: 92vw; display: flex; justify-content: center; }
+  #flipbook .stf__parent { margin: 0 auto; }
+  #flipbook img { object-fit: contain; }
   #bookClose {
     position: absolute; top: 18px; right: 22px;
     font-size: 1.4rem; color: var(--text); background: var(--card);
@@ -629,11 +631,14 @@
     overlay.classList.add('open');
     if (typeof St === 'undefined') { window.open('ujsag.pdf', '_blank'); overlay.classList.remove('open'); return; }
     if (!pageFlip) {
+      // A4 arány (595x842), a képernyőhöz igazítva
+      const portrait = innerWidth < 768;
+      const availW = (innerWidth * 0.92) / (portrait ? 1 : 2);
+      const h = Math.floor(Math.min(innerHeight * 0.8, availW * 842 / 595, 840));
+      const w = Math.floor(h * 595 / 842);
       pageFlip = new St.PageFlip(document.getElementById('flipbook'), {
-        width: 420, height: 594,
-        size: 'stretch',
-        minWidth: 250, maxWidth: 560,
-        minHeight: 353, maxHeight: 792,
+        width: w, height: h,
+        size: 'fixed',
         maxShadowOpacity: .5,
         showCover: true,
         mobileScrollSupport: false
