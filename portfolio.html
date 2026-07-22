@@ -7,6 +7,7 @@
 <meta name="description" content="Kudo Gábor grafikus és motion designer portfóliója. / Portfolio of Gábor Kudo, graphic & motion designer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Lato:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"></script>
 <style>
   :root {
     --bg: #1b1e23;
@@ -219,6 +220,33 @@
   }
   @keyframes mq { to { transform: translateX(-50%); } }
   .pcard { transform-style: preserve-3d; will-change: transform; }
+
+  /* flipbook overlay */
+  #bookOverlay {
+    position: fixed; inset: 0; z-index: 250;
+    background: rgba(15,17,20,.94); backdrop-filter: blur(8px);
+    display: none; align-items: center; justify-content: center; flex-direction: column; gap: 18px;
+  }
+  #bookOverlay.open { display: flex; }
+  #flipbook { max-width: 92vw; }
+  #bookClose {
+    position: absolute; top: 18px; right: 22px;
+    font-size: 1.4rem; color: var(--text); background: var(--card);
+    border: 1px solid rgba(255,255,255,.15); border-radius: 50%;
+    width: 46px; height: 46px; cursor: pointer; transition: all .2s;
+  }
+  #bookClose:hover { border-color: var(--accent); color: var(--accent2); transform: rotate(90deg); }
+  #bookHint { color: var(--muted); font-size: .85rem; font-family: 'Poppins', sans-serif; letter-spacing: .5px; }
+  .thumb img.cover-top { object-position: top; }
+  .card-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .card-actions .mini-btn {
+    font-family: 'Poppins', sans-serif; font-size: .78rem; font-weight: 600;
+    padding: 7px 16px; border-radius: 999px; cursor: pointer;
+    background: var(--accent); color: #10231c; border: 1.5px solid var(--accent);
+    transition: all .2s;
+  }
+  .card-actions .mini-btn.ghost { background: transparent; color: var(--accent2); }
+  .card-actions .mini-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(78,168,134,.3); }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
   }
@@ -242,10 +270,11 @@
   <div class="hero-content">
     <div class="kicker">Kudo Gábor</div>
     <h1 id="heroTitle"></h1>
-    <div class="sub"><span class="hu">Válogatás az elmúlt évek munkáiból — broadcast, social, web- és AI-projektek.</span><span class="en">Selected work from recent years — broadcast, social, web and AI projects.</span></div>
+    <div class="sub"><span class="hu">Válogatás az elmúlt évek munkáiból — broadcast, print, social, web- és AI-projektek.</span><span class="en">Selected work from recent years — broadcast, print, social, web and AI projects.</span></div>
     <div class="filters">
       <button class="fbtn active" data-f="all"><span class="hu">Mind</span><span class="en">All</span></button>
       <button class="fbtn" data-f="motion">Motion</button>
+      <button class="fbtn" data-f="grafika"><span class="hu">Grafika</span><span class="en">Graphic</span></button>
       <button class="fbtn" data-f="web"><span class="hu">Webfejlesztés</span><span class="en">Web</span></button>
     </div>
   </div>
@@ -337,6 +366,20 @@
     </div>
 
 
+    <div class="pcard reveal" data-cat="grafika">
+      <div class="thumb"><img src="ujsag_page-1.jpg" alt="Képviselői újság" class="cover-top" loading="lazy" style="width:100%;height:100%;object-fit:cover;"></div>
+      <div class="pbody">
+        <div class="cat"><span class="hu">Grafika · Print</span><span class="en">Graphic · Print</span></div>
+        <h3><span class="hu">Képviselői újság — tördelés és szerkesztés</span><span class="en">MP's newspaper — layout &amp; editing</span></h3>
+        <p><span class="hu">Országgyűlési képviselői újság teljes körű tördelése és szerkesztése: layout-tervezés, tipográfia, képszerkesztés és nyomdai előkészítés.</span><span class="en">Complete layout and editing of a Member of Parliament's newspaper: layout design, typography, image editing and prepress preparation.</span></p>
+        <div class="tags"><span class="tag">InDesign</span><span class="tag">Photoshop</span><span class="tag"><span class="hu">Nyomdai előkészítés</span><span class="en">Prepress</span></span></div>
+        <div class="card-actions">
+          <button class="mini-btn" onclick="openBook()">📖 <span class="hu">Lapozz bele</span><span class="en">Flip through</span></button>
+          <a class="mini-btn ghost" href="ujsag.pdf" target="_blank" rel="noopener">PDF ↗</a>
+        </div>
+      </div>
+    </div>
+
     <div class="pcard reveal" data-cat="web">
       <div class="thumb"><a href="https://yengibarian.com/" target="_blank" rel="noopener"><img src="web_yengibarian.jpg" alt="yengibarian.com" loading="lazy"></a></div>
       <div class="pbody">
@@ -398,6 +441,12 @@
     </div>
 
   </div>
+</div>
+
+<div id="bookOverlay">
+  <button id="bookClose" aria-label="Bezárás">✕</button>
+  <div id="flipbook"></div>
+  <div id="bookHint"><span class="hu">Kattints a lap szélére vagy húzd a sarkát a lapozáshoz</span><span class="en">Click the page edge or drag the corner to flip</span></div>
 </div>
 
 <section class="cta">
@@ -572,6 +621,29 @@
     const y = scrollY;
     document.querySelectorAll('.blob').forEach((b, i) => { b.style.marginTop = (y * (i % 2 ? .06 : -.05)) + 'px'; });
   }, { passive: true });
+
+  // flipbook (lapozható kiadvány)
+  let pageFlip = null;
+  function openBook() {
+    const overlay = document.getElementById('bookOverlay');
+    overlay.classList.add('open');
+    if (typeof St === 'undefined') { window.open('ujsag.pdf', '_blank'); overlay.classList.remove('open'); return; }
+    if (!pageFlip) {
+      pageFlip = new St.PageFlip(document.getElementById('flipbook'), {
+        width: 420, height: 594,
+        size: 'stretch',
+        minWidth: 250, maxWidth: 560,
+        minHeight: 353, maxHeight: 792,
+        maxShadowOpacity: .5,
+        showCover: true,
+        mobileScrollSupport: false
+      });
+      pageFlip.loadFromImages(['ujsag_page-1.jpg', 'ujsag_page-2.jpg', 'ujsag_page-3.jpg', 'ujsag_page-4.jpg', 'ujsag_page-5.jpg']);
+    }
+  }
+  document.getElementById('bookClose').addEventListener('click', () => document.getElementById('bookOverlay').classList.remove('open'));
+  document.getElementById('bookOverlay').addEventListener('click', e => { if (e.target.id === 'bookOverlay') e.currentTarget.classList.remove('open'); });
+  addEventListener('keydown', e => { if (e.key === 'Escape') document.getElementById('bookOverlay').classList.remove('open'); });
 </script>
 </body>
 </html>
